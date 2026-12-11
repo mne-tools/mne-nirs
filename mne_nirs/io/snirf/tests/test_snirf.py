@@ -5,10 +5,12 @@ import datetime
 import os.path as op
 
 import h5py
+import numpy as np
 import pandas as pd
 import pytest
+from mne import create_info
 from mne.datasets.testing import data_path, requires_testing_data
-from mne.io import read_raw_nirx, read_raw_snirf
+from mne.io import RawArray, read_raw_nirx, read_raw_snirf
 from mne.preprocessing.nirs import beer_lambert_law, optical_density
 from mne.utils import object_diff
 from numpy.testing import assert_allclose, assert_array_equal
@@ -280,6 +282,52 @@ def test_aux_read_nirsport2():
     assert "ACCEL_X" in a
     assert "GYRO_X" in a
     assert len(a["ACCEL_X"]) == len(raw.times)
+
+
+@pytest.mark.parametrize(
+    "first, last, collision",
+    [
+        ("digital", "analog", None),
+        ("dark_0", "analog", "dark_0"),
+        ("digital", "dark_1", "dark_1"),
+        ("digital", "digital", "digital"),
+        ("digital", "times", None),
+    ],
+)
+def test_aux_read_multicolumn(tmp_path, first, last, collision):
+    """Read mixed auxiliary shapes and reject conflicting column names."""
+    raw = RawArray(np.zeros((1, 5)), create_info(["raw"], 2))
+    fname = tmp_path / "aux.snirf"
+    groups = [
+        (first, [0, 2]),
+        ("dark", [[10, 20, 30], [18, 16, 32]]),
+        (last, [[4], [8]]),
+    ]
+    with h5py.File(fname, "w") as h5:
+        for idx, (name, data) in enumerate(groups, start=1):
+            group = h5.create_group(f"nirs/aux{idx}")
+            group["name"] = name
+            group["time"] = [0, 2]
+            group["dataTimeSeries"] = data
+
+    if collision is not None:
+        with pytest.raises(
+            ValueError, match=f"Auxiliary column name conflict.*{collision}"
+        ):
+            read_snirf_aux_data(fname, raw)
+        return
+
+    result = read_snirf_aux_data(fname, raw)
+    assert list(result.columns) == [first, "dark_0", "dark_1", "dark_2", last]
+    assert result.index.name == "times"
+    assert_array_equal(result.index, raw.times)
+    times = raw.times
+    assert_allclose(
+        result.to_numpy(),
+        np.column_stack(
+            [times, 10 + 4 * times, 20 - 2 * times, 30 + times, 4 + 2 * times]
+        ),
+    )
 
 
 @requires_testing_data

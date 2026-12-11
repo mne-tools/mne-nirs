@@ -7,7 +7,7 @@ import logging
 import h5py
 import numpy as np
 from mne.io import Raw
-from pandas import DataFrame
+from pandas import DataFrame, Index
 from scipy import interpolate
 
 
@@ -27,8 +27,15 @@ def read_snirf_aux_data(fname: str, raw: Raw):
 
     Returns
     -------
-    fname : str
-        Path to the SNIRF data file.
+    aux : pandas.DataFrame
+        Auxiliary signals indexed by ``raw.times``. Single-channel groups retain
+        their SNIRF name. Multi-channel groups use column names of the form
+        ``<name>_0``, ``<name>_1``, and so on, in the order stored in the group.
+
+    Raises
+    ------
+    ValueError
+        If an output column name is duplicated.
     """
     with h5py.File(fname, "r") as dat:
         if "nirs" in dat:
@@ -43,20 +50,27 @@ def read_snirf_aux_data(fname: str, raw: Raw):
         aux_names = [_decode_name(dat.get(f"{basename}/{k}/name")) for k in aux_keys]
         logging.debug(f"Found auxiliary channels {aux_names}")
 
-        d = {"times": raw.times}
-        for idx, aux in enumerate(aux_keys):
+        times = raw.times
+        data = {}
+        for aux, name in zip(aux_keys, aux_names):
             aux_data = np.array(dat.get(f"{basename}/{aux}/dataTimeSeries"))
             aux_time = np.array(dat.get(f"{basename}/{aux}/time"))
             aux_data_interp = interpolate.interp1d(
                 aux_time, aux_data, axis=0, bounds_error=False, fill_value="extrapolate"
             )
-            aux_data_matched_to_raw = aux_data_interp(raw.times).flatten()
-            d[aux_names[idx]] = aux_data_matched_to_raw
+            matched = aux_data_interp(times)
+            if matched.ndim == 2 and matched.shape[1] > 1:
+                columns = {f"{name}_{idx}": col for idx, col in enumerate(matched.T)}
+            else:
+                columns = {name: matched.ravel()}
+            conflicting = data.keys() & columns.keys()
+            if conflicting:
+                raise ValueError(
+                    f"Auxiliary column name conflict: {sorted(conflicting)}"
+                )
+            data.update(columns)
 
-        df = DataFrame(data=d)
-        df = df.set_index("times")
-
-    return df
+    return DataFrame(data, index=Index(times, name="times"))
 
 
 def _decode_name(key):
