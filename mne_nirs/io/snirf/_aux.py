@@ -46,7 +46,11 @@ def read_snirf_aux_data(fname: str, raw: Raw):
             raise RuntimeError("Data does not contain nirs field")
 
         all_keys = list(dat.get(basename).keys())
-        aux_keys = [i for i in all_keys if i.startswith("aux")]
+        # h5py sorts keys lexicographically (aux1, aux10, aux2), so sort by index
+        aux_keys = sorted(
+            (i for i in all_keys if i.startswith("aux")),
+            key=lambda k: (int(k[3:]) if k[3:].isdigit() else 0, k),
+        )
         aux_names = [_decode_name(dat.get(f"{basename}/{k}/name")) for k in aux_keys]
         logging.debug(f"Found auxiliary channels {aux_names}")
 

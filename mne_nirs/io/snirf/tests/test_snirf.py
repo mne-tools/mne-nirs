@@ -304,7 +304,8 @@ def test_aux_read_multicolumn(tmp_path, first, last, collision):
         (last, [[4], [8]]),
     ]
     with h5py.File(fname, "w") as h5:
-        for idx, (name, data) in enumerate(groups, start=1):
+        # aux8, aux9, aux10: numeric order differs from lexicographic order
+        for idx, (name, data) in enumerate(groups, start=8):
             group = h5.create_group(f"nirs/aux{idx}")
             group["name"] = name
             group["time"] = [0, 2]
