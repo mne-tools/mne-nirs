@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne.preprocessing.nirs.nirs &#8212; MNE-NIRS 0.8.0.dev93+gc278fd9de documentation</title>
+    <title>mne.preprocessing.nirs.nirs &#8212; MNE-NIRS 0.8.0.dev94+g079e4bb49 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=e353d410970836974a52" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=e353d410970836974a52" />
 
-    <script src="../../../../_static/documentation_options.js?v=3eac2006"></script>
+    <script src="../../../../_static/documentation_options.js?v=003f9ddd"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -568,10 +568,6 @@ document.write(`
         <span class="k">return</span>  <span class="c1"># nothing to check</span>
 
     <span class="n">pair_vals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pair_vals</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">pair_vals</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"At least two </span><span class="si">{</span><span class="n">error_word</span><span class="si">}</span><span class="s2"> must exist in info, got </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">pair_vals</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-        <span class="p">)</span>
     <span class="c1"># In principle we do not need to require that these be sorted --</span>
     <span class="c1"># all we need to do is change our sorted() below to make use of a</span>
     <span class="c1"># pair_vals.index(...) in a sort key -- but in practice we always want</span>
@@ -579,11 +575,15 @@ document.write(`
     <span class="c1"># work with a naive string sort, so let's just enforce sorted-ness here</span>
     <span class="n">is_str</span> <span class="o">=</span> <span class="n">pair_vals</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"U"</span>
     <span class="k">if</span> <span class="n">is_str</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">pair_vals</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">!=</span> <span class="p">[</span><span class="s2">"hbo"</span><span class="p">,</span> <span class="s2">"hbr"</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">pair_vals</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">([</span><span class="s2">"hbo"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"hbr"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"hbo"</span><span class="p">,</span> <span class="s2">"hbr"</span><span class="p">]):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'The </span><span class="si">{</span><span class="n">error_word</span><span class="si">}</span><span class="s1"> in info must be ["hbo", "hbr"], but got '</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pair_vals</span><span class="si">}</span><span class="s2"> instead"</span>
+                <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">error_word</span><span class="si">}</span><span class="s2"> in info must be hbo, hbr, or both, but got "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pair_vals</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2"> instead"</span>
             <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">pair_vals</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"At least two </span><span class="si">{</span><span class="n">error_word</span><span class="si">}</span><span class="s2"> must exist in info, got </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">pair_vals</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="k">elif</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">pair_vals</span><span class="p">),</span> <span class="n">pair_vals</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">error_word</span><span class="si">}</span><span class="s2"> in info must be unique and sorted, but got "</span>
@@ -867,7 +867,7 @@ document.write(`
   
     <div class="footer-items__start">
       
-        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-11-28T10:14:12.603250+00:00" class="localized">2026-11-28 10:14 UTC</time>
+        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-12-14T20:12:50.272311+00:00" class="localized">2026-12-14 20:12 UTC</time>
 <script type="text/javascript">$(function () { $("time.localized").each(function () { var el = $(this); el.text(new Date(el.attr("datetime")).toLocaleString([], {dateStyle: "medium", timeStyle: "long"})); }); } )</script></p></div>
       
     </div>

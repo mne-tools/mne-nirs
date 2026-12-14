@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne._fiff.meas_info &#8212; MNE-NIRS 0.8.0.dev93+gc278fd9de documentation</title>
+    <title>mne._fiff.meas_info &#8212; MNE-NIRS 0.8.0.dev94+g079e4bb49 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=e353d410970836974a52" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=e353d410970836974a52" />
 
-    <script src="../../../_static/documentation_options.js?v=3eac2006"></script>
+    <script src="../../../_static/documentation_options.js?v=003f9ddd"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1411,8 +1411,9 @@ document.write(`
 <span class="sd">                ``None``.</span>
 <span class="sd">        - proj_id</span>
 <span class="sd">                Zeros.</span>
-<span class="sd">        - proc_history</span>
-<span class="sd">                Dates use the ``meas_date`` logic, and experimenter a default string.</span>
+<span class="sd">        - proc_history, hpi_meas</span>
+<span class="sd">                Dates and IDs use the ``meas_date`` logic, and experimenter a default</span>
+<span class="sd">                string.</span>
 <span class="sd">        - helium_info, device_info</span>
 <span class="sd">                Dates use the ``meas_date`` logic, meta info uses defaults.</span>
 
@@ -2658,6 +2659,9 @@ document.write(`
                 <span class="n">hms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
                 <span class="k">for</span> <span class="n">hm</span> <span class="ow">in</span> <span class="n">v</span><span class="p">:</span>
                     <span class="n">hm</span> <span class="o">=</span> <span class="n">hm</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"block_id"</span><span class="p">,</span> <span class="s2">"parent_id"</span><span class="p">):</span>
+                        <span class="k">if</span> <span class="n">hm</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">hm</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">hm</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">memodict</span><span class="p">)</span>
                     <span class="c1"># the only mutable thing here is some entries in coils</span>
                     <span class="n">hm</span><span class="p">[</span><span class="s2">"hpi_coils"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">coil</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">coil</span> <span class="ow">in</span> <span class="n">hm</span><span class="p">[</span><span class="s2">"hpi_coils"</span><span class="p">]]</span>
                     <span class="c1"># There is a *tiny* risk here that someone could write</span>
@@ -3701,19 +3705,30 @@ document.write(`
     <span class="k">return</span> <span class="n">meas_date</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_iter_info_ids</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"file_id"</span><span class="p">,</span> <span class="s2">"meas_id"</span><span class="p">):</span>
+        <span class="k">yield</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">]"</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">subkeys</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">"hpi_meas"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"block_id"</span><span class="p">,</span> <span class="s2">"parent_id"</span><span class="p">)),</span>
+        <span class="p">(</span><span class="s2">"proc_history"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"block_id"</span><span class="p">,</span> <span class="s2">"parent_file_id"</span><span class="p">,</span> <span class="s2">"parent_block_id"</span><span class="p">)),</span>
+    <span class="p">):</span>
+        <span class="k">for</span> <span class="n">ii</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()):</span>
+            <span class="k">for</span> <span class="n">subkey</span> <span class="ow">in</span> <span class="n">subkeys</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">][</span><span class="si">{</span><span class="n">ii</span><span class="si">}</span><span class="s2">][</span><span class="si">{</span><span class="n">subkey</span><span class="si">!r}</span><span class="s2">]"</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">subkey</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_dates</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">prepend_error</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Check dates before writing as fif files.</span>
 
 <span class="sd">    It's needed because of the limited integer precision</span>
 <span class="sd">    of the fix standard.</span>
 <span class="sd">    """</span>
-    <span class="n">to_check</span> <span class="o">=</span> <span class="p">[(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">]"</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">))</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"file_id"</span><span class="p">,</span> <span class="s2">"meas_id"</span><span class="p">)]</span>
+    <span class="n">to_check</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_iter_info_ids</span><span class="p">(</span><span class="n">info</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">pi</span><span class="p">,</span> <span class="n">record</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proc_history"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
-        <span class="n">prefix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"['proc_history'][</span><span class="si">{</span><span class="n">pi</span><span class="si">}</span><span class="s2">]"</span>
-        <span class="n">to_check</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">['block_id']"</span><span class="p">,</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"block_id"</span><span class="p">)))</span>
-        <span class="n">date</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">date</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">to_check</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">['date']"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">((</span><span class="s2">"secs"</span><span class="p">,</span> <span class="s2">"usecs"</span><span class="p">),</span> <span class="n">date</span><span class="p">))))</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">date</span> <span class="o">:=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"date"</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">to_check</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">(</span><span class="sa">f</span><span class="s2">"['proc_history'][</span><span class="si">{</span><span class="n">pi</span><span class="si">}</span><span class="s2">]['date']"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">((</span><span class="s2">"secs"</span><span class="p">,</span> <span class="s2">"usecs"</span><span class="p">),</span> <span class="n">date</span><span class="p">)))</span>
+            <span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">to_check</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">assert</span> <span class="s2">"msecs"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span>
@@ -4536,6 +4551,25 @@ document.write(`
     <span class="k">return</span> <span class="n">meas_date_stamp</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_anonymize_id</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">delta_t</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">overflow_none</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">assert</span> <span class="s2">"msecs"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span>
+    <span class="n">secs</span><span class="p">,</span> <span class="n">usecs</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">DATE_NONE</span>
+        <span class="k">if</span> <span class="n">delta_t</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">])</span> <span class="o">==</span> <span class="n">DATE_NONE</span>
+        <span class="k">else</span> <span class="n">_add_timedelta_to_stamp</span><span class="p">((</span><span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">]),</span> <span class="o">-</span><span class="n">delta_t</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">overflow_none</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="s2">"&gt;i4"</span><span class="p">)</span><span class="o">.</span><span class="n">min</span> <span class="o">&lt;=</span> <span class="n">secs</span> <span class="o">&lt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="s2">"&gt;i4"</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">:</span>
+        <span class="n">secs</span><span class="p">,</span> <span class="n">usecs</span> <span class="o">=</span> <span class="n">DATE_NONE</span>
+    <span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">secs</span><span class="p">,</span> <span class="n">usecs</span>
+    <span class="c1"># The following copy is needed for a test CTF dataset</span>
+    <span class="c1"># otherwise value['machid'][:] = 0 would suffice</span>
+    <span class="n">_tmp</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="s2">"machid"</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">_tmp</span><span class="p">[:]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">value</span><span class="p">[</span><span class="s2">"machid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_tmp</span>
+
+
 <span class="nd">@verbose_static</span><span class="p">(</span>
     <span class="s2">"info_not_none"</span><span class="p">,</span>
     <span class="s2">"daysback_anonymize_info"</span><span class="p">,</span>
@@ -4609,8 +4643,9 @@ document.write(`
 <span class="sd">            ``None``.</span>
 <span class="sd">    - proj_id</span>
 <span class="sd">            Zeros.</span>
-<span class="sd">    - proc_history</span>
-<span class="sd">            Dates use the ``meas_date`` logic, and experimenter a default string.</span>
+<span class="sd">    - proc_history, hpi_meas</span>
+<span class="sd">            Dates and IDs use the ``meas_date`` logic, and experimenter a default</span>
+<span class="sd">            string.</span>
 <span class="sd">    - helium_info, device_info</span>
 <span class="sd">            Dates use the ``meas_date`` logic, meta info uses defaults.</span>
 
@@ -4639,9 +4674,8 @@ document.write(`
     <span class="n">default_sex</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">default_desc</span> <span class="o">=</span> <span class="s2">"Anonymized using a time shift to preserve age at acquisition"</span>
 
-    <span class="n">none_meas_date</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
-
-    <span class="k">if</span> <span class="n">none_meas_date</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">delta_t</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">daysback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">warn</span><span class="p">(</span>
                 <span class="s1">'Input info has "meas_date" set to None. '</span>
@@ -4657,24 +4691,11 @@ document.write(`
         <span class="k">with</span> <span class="n">info</span><span class="o">.</span><span class="n">_unlock</span><span class="p">():</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="o">-</span> <span class="n">delta_t</span>
 
-    <span class="c1"># file_id and meas_id</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"file_id"</span><span class="p">,</span> <span class="s2">"meas_id"</span><span class="p">):</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">assert</span> <span class="s2">"msecs"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span>
-            <span class="k">if</span> <span class="n">none_meas_date</span> <span class="ow">or</span> <span class="p">((</span><span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">])</span> <span class="o">==</span> <span class="n">DATE_NONE</span><span class="p">):</span>
-                <span class="c1"># Don't try to shift backwards in time when no measurement</span>
-                <span class="c1"># date is available or when file_id is already a place holder</span>
-                <span class="n">tmp</span> <span class="o">=</span> <span class="n">DATE_NONE</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">tmp</span> <span class="o">=</span> <span class="n">_add_timedelta_to_stamp</span><span class="p">((</span><span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">]),</span> <span class="o">-</span><span class="n">delta_t</span><span class="p">)</span>
-            <span class="n">value</span><span class="p">[</span><span class="s2">"secs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">value</span><span class="p">[</span><span class="s2">"usecs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-            <span class="c1"># The following copy is needed for a test CTF dataset</span>
-            <span class="c1"># otherwise value['machid'][:] = 0 would suffice</span>
-            <span class="n">_tmp</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="s2">"machid"</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">_tmp</span><span class="p">[:]</span> <span class="o">=</span> <span class="mi">0</span>
-            <span class="n">value</span><span class="p">[</span><span class="s2">"machid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_tmp</span>
+    <span class="c1"># IDs nested in hpi_meas and proc_history become DATE_NONE if shifting would</span>
+    <span class="c1"># overflow them, but file_id and meas_id overflowing is an error</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_iter_info_ids</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
+        <span class="n">overflow_none</span> <span class="o">=</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"['file_id']"</span><span class="p">,</span> <span class="s2">"['meas_id']"</span><span class="p">)</span>
+        <span class="n">_anonymize_id</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">delta_t</span><span class="p">,</span> <span class="n">overflow_none</span><span class="o">=</span><span class="n">overflow_none</span><span class="p">)</span>
 
     <span class="c1"># subject info</span>
     <span class="n">subject_info</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subject_info"</span><span class="p">)</span>
@@ -4700,7 +4721,7 @@ document.write(`
                 <span class="n">subject_info</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">default_str</span>
 
         <span class="c1"># anonymize the subject birthday</span>
-        <span class="k">if</span> <span class="n">none_meas_date</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">delta_t</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">subject_info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"birthday"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">subject_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"birthday"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">subject_info</span><span class="p">[</span><span class="s2">"birthday"</span><span class="p">]</span> <span class="o">=</span> <span class="n">subject_info</span><span class="p">[</span><span class="s2">"birthday"</span><span class="p">]</span> <span class="o">-</span> <span class="n">delta_t</span>
@@ -4719,33 +4740,19 @@ document.write(`
         <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"utc_offset"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"utc_offset"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="n">proc_hist</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proc_history"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">proc_hist</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">proc_hist</span><span class="p">:</span>
-            <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"machid"</span><span class="p">][:]</span> <span class="o">=</span> <span class="mi">0</span>
-            <span class="n">record</span><span class="p">[</span><span class="s2">"experimenter"</span><span class="p">]</span> <span class="o">=</span> <span class="n">default_str</span>
-            <span class="k">if</span> <span class="n">none_meas_date</span><span class="p">:</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"secs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">DATE_NONE</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"usecs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">DATE_NONE</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">DATE_NONE</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">this_t0</span> <span class="o">=</span> <span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"secs"</span><span class="p">],</span> <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"usecs"</span><span class="p">])</span>
-                <span class="k">if</span> <span class="n">this_t0</span> <span class="o">==</span> <span class="n">DATE_NONE</span><span class="p">:</span>
-                    <span class="n">this_t1</span> <span class="o">=</span> <span class="n">DATE_NONE</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">this_t1</span> <span class="o">=</span> <span class="n">_add_timedelta_to_stamp</span><span class="p">(</span><span class="n">this_t0</span><span class="p">,</span> <span class="o">-</span><span class="n">delta_t</span><span class="p">)</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"secs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">this_t1</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"block_id"</span><span class="p">][</span><span class="s2">"usecs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">this_t1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-                <span class="n">this_date</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">])</span>
-                <span class="k">if</span> <span class="n">this_date</span> <span class="o">!=</span> <span class="n">DATE_NONE</span><span class="p">:</span>
-                    <span class="n">this_date</span> <span class="o">=</span> <span class="n">_add_timedelta_to_stamp</span><span class="p">(</span><span class="n">this_date</span><span class="p">,</span> <span class="o">-</span><span class="n">delta_t</span><span class="p">)</span>
-                <span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">this_date</span>
+    <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proc_history"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">():</span>
+        <span class="n">record</span><span class="p">[</span><span class="s2">"experimenter"</span><span class="p">]</span> <span class="o">=</span> <span class="n">default_str</span>
+        <span class="n">this_date</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">delta_t</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">this_date</span> <span class="o">==</span> <span class="n">DATE_NONE</span><span class="p">:</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">DATE_NONE</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_add_timedelta_to_stamp</span><span class="p">(</span><span class="n">this_date</span><span class="p">,</span> <span class="o">-</span><span class="n">delta_t</span><span class="p">)</span>
 
     <span class="n">hi</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"helium_info"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">hi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">hi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orig_file_guid"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">hi</span><span class="p">[</span><span class="s2">"orig_file_guid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">default_str</span>
-        <span class="k">if</span> <span class="n">none_meas_date</span> <span class="ow">and</span> <span class="n">hi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"meas_date"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">delta_t</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">hi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"meas_date"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">hi</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_ensure_meas_date_none_or_dt</span><span class="p">(</span><span class="n">DATE_NONE</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">hi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"meas_date"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">hi</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hi</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="o">-</span> <span class="n">delta_t</span>
@@ -5026,7 +5033,7 @@ document.write(`
   
     <div class="footer-items__start">
       
-        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-11-28T10:14:12.603250+00:00" class="localized">2026-11-28 10:14 UTC</time>
+        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-12-14T20:12:50.272311+00:00" class="localized">2026-12-14 20:12 UTC</time>
 <script type="text/javascript">$(function () { $("time.localized").each(function () { var el = $(this); el.text(new Date(el.attr("datetime")).toLocaleString([], {dateStyle: "medium", timeStyle: "long"})); }); } )</script></p></div>
       
     </div>

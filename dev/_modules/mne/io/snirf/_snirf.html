@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne.io.snirf._snirf &#8212; MNE-NIRS 0.8.0.dev93+gc278fd9de documentation</title>
+    <title>mne.io.snirf._snirf &#8212; MNE-NIRS 0.8.0.dev94+g079e4bb49 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=e353d410970836974a52" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=e353d410970836974a52" />
 
-    <script src="../../../../_static/documentation_options.js?v=3eac2006"></script>
+    <script src="../../../../_static/documentation_options.js?v=003f9ddd"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -599,10 +599,16 @@ document.write(`
             <span class="k">if</span> <span class="n">sampling_rate</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">warn</span><span class="p">(</span><span class="s2">"Unable to extract sample rate from SNIRF file."</span><span class="p">)</span>
 
-            <span class="c1"># Extract wavelengths</span>
-            <span class="n">fnirs_wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nirs/probe/wavelengths"</span><span class="p">))</span>
-            <span class="n">fnirs_wavelengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">fnirs_wavelengths</span><span class="p">]</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fnirs_wavelengths</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="c1"># Extract wavelengths, which processed data other than dOD does not use</span>
+            <span class="n">needs_wavelengths</span> <span class="o">=</span> <span class="n">snirf_data_type</span> <span class="o">!=</span> <span class="n">SNIRF_PROCESSED</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">_correct_shape</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ml</span><span class="p">[</span><span class="s2">"dataTypeLabel"</span><span class="p">]))[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"dod"</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">ml</span> <span class="ow">in</span> <span class="n">dat</span><span class="p">[</span><span class="s2">"nirs/data1"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">if</span> <span class="s2">"measurementList"</span> <span class="ow">in</span> <span class="n">name</span>
+            <span class="p">)</span>
+            <span class="n">fnirs_wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nirs/probe/wavelengths"</span><span class="p">,</span> <span class="p">[]))</span>
+            <span class="k">if</span> <span class="n">needs_wavelengths</span><span class="p">:</span>
+                <span class="n">fnirs_wavelengths</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">fnirs_wavelengths</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">needs_wavelengths</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fnirs_wavelengths</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"The data contains "</span>
                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">fnirs_wavelengths</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
@@ -705,16 +711,10 @@ document.write(`
                     <span class="s2">"location information"</span>
                 <span class="p">)</span>
 
-            <span class="c1"># Uniform scale factor assumed here!</span>
-            <span class="n">snirf_data_unit</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
-                <span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nirs/data1/measurementList1/dataUnit"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">""</span><span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">snirf_data_unit</span> <span class="o">=</span> <span class="n">snirf_data_unit</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
-            <span class="n">scale</span> <span class="o">=</span> <span class="n">_get_dataunit_scaling</span><span class="p">(</span><span class="n">snirf_data_unit</span><span class="p">)</span>
-
             <span class="n">chnames</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">ch_types</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">ch_cals</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">misc_labels</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
             <span class="k">for</span> <span class="n">chan</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">:</span>
                 <span class="n">ch_root</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"nirs/data1/</span><span class="si">{</span><span class="n">chan</span><span class="si">}</span><span class="s2">"</span>
                 <span class="n">src_idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
@@ -724,7 +724,7 @@ document.write(`
                     <span class="n">_correct_shape</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ch_root</span><span class="si">}</span><span class="s2">/detectorIndex"</span><span class="p">)))[</span><span class="mi">0</span><span class="p">]</span>
                 <span class="p">)</span>
                 <span class="n">ch_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sources</span><span class="p">[</span><span class="n">src_idx</span><span class="p">]</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">detectors</span><span class="p">[</span><span class="n">det_idx</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-                <span class="n">ch_cal</span> <span class="o">=</span> <span class="n">scale</span>
+                <span class="n">ch_cal</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># set from this channel's dataUnit below</span>
 
                 <span class="k">if</span> <span class="n">snirf_data_type</span> <span class="ow">in</span> <span class="p">(</span>
                     <span class="n">SNIRF_CW_AMPLITUDE</span><span class="p">,</span>
@@ -777,6 +777,7 @@ document.write(`
                     <span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"UTF-8"</span><span class="p">)</span>
 
                     <span class="c1"># Convert between SNIRF processed names and MNE type names</span>
+                    <span class="n">suffix</span> <span class="o">=</span> <span class="n">dt_id</span>
                     <span class="n">dt_id</span> <span class="o">=</span> <span class="n">dt_id</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"dod"</span><span class="p">,</span> <span class="s2">"fnirs_od"</span><span class="p">)</span>
 
                     <span class="k">if</span> <span class="n">dt_id</span> <span class="o">==</span> <span class="s2">"fnirs_od"</span><span class="p">:</span>
@@ -786,21 +787,37 @@ document.write(`
                             <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
                         <span class="p">)</span>
                         <span class="n">suffix</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">fnirs_wavelengths</span><span class="p">[</span><span class="n">wve_idx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+                    <span class="k">elif</span> <span class="n">dt_id</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hbo"</span><span class="p">,</span> <span class="s2">"hbr"</span><span class="p">):</span>
+                        <span class="n">suffix</span> <span class="o">=</span> <span class="n">dt_id</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">dt_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hbo"</span><span class="p">,</span> <span class="s2">"hbr"</span><span class="p">):</span>
-                            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                                <span class="s2">"read_raw_snirf can only handle processed "</span>
-                                <span class="s2">"data in the form of optical density or "</span>
-                                <span class="sa">f</span><span class="s2">"HbO/HbR, but got type f</span><span class="si">{</span><span class="n">dt_id</span><span class="si">}</span><span class="s2">"</span>
-                            <span class="p">)</span>
-                        <span class="n">suffix</span> <span class="o">=</span> <span class="n">dt_id</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+                        <span class="c1"># e.g. HbT or StO2, which have no MNE channel type</span>
+                        <span class="n">misc_labels</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span>
+                        <span class="n">dt_id</span> <span class="o">=</span> <span class="s2">"misc"</span>
                     <span class="n">ch_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ch_name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span>
                     <span class="n">ch_type</span> <span class="o">=</span> <span class="n">dt_id</span>
+                <span class="k">if</span> <span class="n">ch_cal</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="c1"># dataUnit is per channel in SNIRF, and a processed file</span>
+                    <span class="c1"># can mix units (e.g. HbO in uM next to StO2 in %)</span>
+                    <span class="n">snirf_data_unit</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ch_root</span><span class="si">}</span><span class="s2">/dataUnit"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">""</span><span class="p">))</span>
+                    <span class="n">snirf_data_unit</span> <span class="o">=</span> <span class="n">snirf_data_unit</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">ch_type</span> <span class="o">==</span> <span class="s2">"misc"</span><span class="p">:</span>
+                        <span class="c1"># No MNE base unit: convert when the unit has an MNE</span>
+                        <span class="c1"># equivalent (e.g. HbT in uM), else keep stored values</span>
+                        <span class="k">try</span><span class="p">:</span>
+                            <span class="n">ch_cal</span> <span class="o">=</span> <span class="n">_get_dataunit_scaling</span><span class="p">(</span><span class="n">snirf_data_unit</span><span class="p">)</span>
+                        <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+                            <span class="n">ch_cal</span> <span class="o">=</span> <span class="mf">1.0</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">ch_cal</span> <span class="o">=</span> <span class="n">_get_dataunit_scaling</span><span class="p">(</span><span class="n">snirf_data_unit</span><span class="p">)</span>
                 <span class="n">chnames</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ch_name</span><span class="p">)</span>
                 <span class="n">ch_types</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ch_type</span><span class="p">)</span>
                 <span class="n">ch_cals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ch_cal</span><span class="p">)</span>
                 <span class="k">del</span> <span class="n">ch_root</span><span class="p">,</span> <span class="n">ch_name</span><span class="p">,</span> <span class="n">ch_type</span><span class="p">,</span> <span class="n">ch_cal</span>
-            <span class="k">del</span> <span class="n">scale</span>
+            <span class="k">if</span> <span class="n">misc_labels</span><span class="p">:</span>
+                <span class="n">warn</span><span class="p">(</span>
+                    <span class="s2">"MNE has no channel type for processed SNIRF data labeled "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">misc_labels</span><span class="p">)</span><span class="si">}</span><span class="s2">, these channels will be read as misc."</span>
+                <span class="p">)</span>
 
             <span class="c1"># Create mne structure</span>
             <span class="n">info</span> <span class="o">=</span> <span class="n">create_info</span><span class="p">(</span><span class="n">chnames</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">,</span> <span class="n">ch_types</span><span class="o">=</span><span class="n">ch_types</span><span class="p">)</span>
@@ -912,7 +929,7 @@ document.write(`
                         <span class="n">info</span><span class="p">[</span><span class="s2">"chs"</span><span class="p">][</span><span class="n">idx</span><span class="p">][</span><span class="s2">"loc"</span><span class="p">][</span><span class="mi">10</span><span class="p">]</span> <span class="o">=</span> <span class="n">fnirs_moment_orders</span><span class="p">[</span>
                             <span class="n">moment_idx</span> <span class="o">-</span> <span class="mi">1</span>
                         <span class="p">]</span>
-                <span class="k">elif</span> <span class="n">snirf_data_type</span> <span class="o">==</span> <span class="n">SNIRF_PROCESSED</span><span class="p">:</span>
+                <span class="k">elif</span> <span class="n">ch_types</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hbo"</span><span class="p">,</span> <span class="s2">"hbr"</span><span class="p">):</span>
                     <span class="n">hb_id</span> <span class="o">=</span> <span class="p">(</span>
                         <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dat</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ch_root</span><span class="si">}</span><span class="s2">/dataTypeLabel"</span><span class="p">))</span>
                         <span class="o">.</span><span class="n">item</span><span class="p">()</span>
@@ -1050,7 +1067,8 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">set_annotations</span><span class="p">(</span><span class="n">annot</span><span class="p">,</span> <span class="n">emit_warning</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
         <span class="c1"># Validate that the fNIRS info is correctly formatted</span>
-        <span class="n">_validate_nirs_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">ch_types</span><span class="p">)</span> <span class="o">!=</span> <span class="p">{</span><span class="s2">"misc"</span><span class="p">}:</span>
+            <span class="n">_validate_nirs_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_segment_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">fi</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">cals</span><span class="p">,</span> <span class="n">mult</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Read a segment of data from a file."""</span>
@@ -1222,7 +1240,7 @@ document.write(`
   
     <div class="footer-items__start">
       
-        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-11-28T10:14:12.603250+00:00" class="localized">2026-11-28 10:14 UTC</time>
+        <div class="footer-item"><p class="text-center text-muted small">&copy; Copyright 2012–2026, MNE Developers. Last updated <time datetime="2026-12-14T20:12:50.272311+00:00" class="localized">2026-12-14 20:12 UTC</time>
 <script type="text/javascript">$(function () { $("time.localized").each(function () { var el = $(this); el.text(new Date(el.attr("datetime")).toLocaleString([], {dateStyle: "medium", timeStyle: "long"})); }); } )</script></p></div>
       
     </div>
